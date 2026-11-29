@@ -447,7 +447,7 @@ function bearerToken(request) {
 
 async function readJson(request) {
   const text = await request.text();
-  if (text.length === 0 || text.length > MAX_BODY_BYTES) return null;
+  if (text.length === 0 || new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return null;
   try {
     const parsed = JSON.parse(text);
     return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;

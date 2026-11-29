@@ -132,6 +132,14 @@ test('入力の形・サイズ上限を守る（本文が大きすぎる・配�
   assert.equal(tooBig.status, 400);
   assert.equal(tooBig.body.error, 'bad_json');
 
+  // UTF-8 byte size must be enforced, not JavaScript UTF-16 code-unit length.
+  const multibyte = JSON.stringify({ household: HOME, ops: [op('A', 1, 'comment', 'A:1', { text: '😀'.repeat(300000) })] });
+  assert.ok(new TextEncoder().encode(multibyte).byteLength > 1024 * 1024);
+  assert.ok(multibyte.length < 1024 * 1024);
+  const tooBigUtf8 = await call(env, '/ops', { method: 'POST', headers, body: multibyte });
+  assert.equal(tooBigUtf8.status, 400);
+  assert.equal(tooBigUtf8.body.error, 'bad_json');
+
   for (const body of ['[1,2]', '"ただの文字列"', 'null', '']) {
     const bad = await call(env, '/ops', { method: 'POST', headers, body });
     assert.equal(bad.status, 400, body);
